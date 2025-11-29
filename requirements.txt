@@ -1,0 +1,6 @@
+flask
+flask-bcrypt
+flask-login
+numpy
+scikit-learn
+joblib
