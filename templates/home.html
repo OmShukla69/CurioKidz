@@ -1,11 +1,46 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>CurioKidz</title>
-</head>
-<body>
-    <h1>Welcome to CurioKidz 🎓</h1>
-    <a href="/login">Login</a> | 
-    <a href="/signup">Signup</a>
-</body>
-</html>
+{% extends "base.html" %}
+{% block title %}Home | CurioKidz{% endblock %}
+
+{% block content %}
+
+<div class="text-center ck-hero fade-in">
+    <h1 class="ck-title">Welcome to <span class="highlight">CurioKidz</span> 👧👦</h1>
+    <p class="ck-subtitle">
+        Learn anything instantly with your fun AI tutor.  
+        Earn XP, level up, and collect badges!
+    </p>
+
+    <div class="mt-4">
+        <a href="/ask" class="btn ck-btn-primary glow">Start Learning 🚀</a>
+        <a href="/signup" class="btn ck-btn-secondary glow">Create Account</a>
+    </div>
+</div>
+
+<!-- Features Section -->
+<div class="row mt-5 fade-in">
+    <div class="col-md-4">
+        <div class="ck-card glass pop">
+            <div class="emoji">🤖</div>
+            <h3>Ask Anything</h3>
+            <p>Simple kid-friendly answers powered by AI.</p>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="ck-card glass pop">
+            <div class="emoji">⭐</div>
+            <h3>Earn XP</h3>
+            <p>Grow your knowledge with every question.</p>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="ck-card glass pop">
+            <div class="emoji">🏅</div>
+            <h3>Unlock Badges</h3>
+            <p>Collect reward badges as you level up.</p>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

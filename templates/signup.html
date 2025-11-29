@@ -1,19 +1,37 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Signup - CurioKidz</title>
-</head>
-<body>
-    <h2>Create an Account</h2>
+{% extends "base.html" %}
+{% block title %}Signup | CurioKidz{% endblock %}
 
-    <form method="POST">
-        <input type="text" name="username" placeholder="Username" required><br><br>
-        <input type="email" name="email" placeholder="Email" required><br><br>
-        <input type="password" name="password" placeholder="Password" required><br><br>
+{% block content %}
 
-        <button type="submit">Signup</button>
-    </form>
+<div class="row justify-content-center fade-in">
+    <div class="col-md-5">
 
-    <p>Already registered? <a href="/login">Login</a></p>
-</body>
-</html>
+        <div class="ck-card glass pop">
+
+            <h2 class="text-center">Join CurioKidz 🎉</h2>
+            <p class="text-center text-muted">Start your learning adventure.</p>
+
+            <form method="POST">
+                <label>Username</label>
+                <input name="username" class="form-control ck-input mb-3" required>
+
+                <label>Email</label>
+                <input name="email" class="form-control ck-input mb-3" required>
+
+                <label>Password</label>
+                <input type="password"
+                       name="password"
+                       class="form-control ck-input mb-4" required>
+
+                <button class="btn ck-btn-primary w-100 glow">Create Account 🚀</button>
+            </form>
+
+            <p class="text-center mt-3">
+                Already have an account? <a class="highlight" href="/login">Login</a>
+            </p>
+
+        </div>
+    </div>
+</div>
+
+{% endblock %}

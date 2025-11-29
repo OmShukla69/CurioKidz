@@ -1,23 +1,40 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>CurioKidz - Ask</title>
-</head>
-<body>
-    <h1>Ask CurioKidz Anything 👧👦</h1>
+{% extends "base.html" %}
+{% block title %}Ask AI | CurioKidz{% endblock %}
 
-    <form method="POST">
-        <input type="text" name="question" placeholder="Ask a question..." style="width:300px" required>
-        <button type="submit">Ask</button>
-    </form>
+{% block content %}
 
-    {% if answer %}
-        <h3><b>Answer:</b></h3>
-        <p>{{ answer | safe }}</p>
+<div class="row justify-content-center fade-in">
+    <div class="col-md-8">
 
-    {% endif %}
+        <div class="ck-card glass pop">
 
-    <br><br>
-    <a href="/dashboard">Back to Dashboard</a>
-</body>
-</html>
+            <h2 class="text-center">
+                Ask CurioKidz 👦👧✨
+            </h2>
+
+            <form method="POST" class="mt-4">
+
+                <input type="text"
+                       name="question"
+                       class="form-control ck-input mb-4 glow"
+                       placeholder="Ask anything..."
+                       required>
+
+                <div class="text-center">
+                    <button class="btn ck-btn-primary glow">Ask 🔍</button>
+                </div>
+            </form>
+
+            {% if answer %}
+            <div class="ck-answer-box fade-in mt-4">
+                <h4>✨ Answer:</h4>
+                <p>{{ answer | safe }}</p>
+            </div>
+            {% endif %}
+
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}
