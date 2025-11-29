@@ -3,32 +3,28 @@
 
 {% block content %}
 
-<div class="row justify-content-center fade-in">
-    <div class="col-md-5">
+<div class="auth-container">
+    <div class="auth-card animate-pop">
+        <h2 class="auth-title">Welcome Back 👋</h2>
+        <p class="auth-sub">Login to continue your learning journey!</p>
 
-        <div class="ck-card glass pop">
+        <form method="POST">
+            <div class="auth-input-group">
+                <label>Username</label>
+                <input type="text" name="username" placeholder="Enter your username" required>
+            </div>
 
-            <h2 class="text-center">Welcome Back 👋</h2>
-            <p class="text-center text-muted">Login to continue learning.</p>
+            <div class="auth-input-group">
+                <label>Password</label>
+                <input type="password" name="password" placeholder="Enter your password" required>
+            </div>
 
-            <form method="POST">
-                <label class="form-label">Username</label>
-                <input name="username"
-                       class="form-control ck-input mb-3" required>
+            <button class="auth-btn" type="submit">Login 🚀</button>
+        </form>
 
-                <label class="form-label">Password</label>
-                <input type="password"
-                       name="password"
-                       class="form-control ck-input mb-4" required>
-
-                <button class="btn ck-btn-primary w-100 glow">Login 🚀</button>
-            </form>
-
-            <p class="text-center mt-3">
-                No account? <a href="/signup" class="highlight">Signup</a>
-            </p>
-        </div>
-
+        <p class="auth-switch">
+            Don't have an account? <a href="/signup">Signup</a>
+        </p>
     </div>
 </div>
 

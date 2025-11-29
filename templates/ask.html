@@ -1,40 +1,142 @@
 {% extends "base.html" %}
-{% block title %}Ask AI | CurioKidz{% endblock %}
+{% block title %}Ask | CurioKidz{% endblock %}
 
 {% block content %}
 
-<div class="row justify-content-center fade-in">
+<style>
+/* Modern Ask Page Styling */
+.ask-container {
+    animation: fadeInUp 0.7s ease;
+}
+
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.robot-bubble {
+    width: 80px;
+    margin: 10px auto;
+    display: block;
+    animation: float 3s infinite ease-in-out;
+}
+
+@keyframes float {
+    0% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+    100% { transform: translateY(0px); }
+}
+
+.big-input {
+    height: 55px;
+    font-size: 1.2rem;
+    border-radius: 14px;
+    border: 2px solid #dce4ff;
+    padding-left: 20px;
+    background: #f9fbff;
+}
+
+.big-input:focus {
+    border-color: #6a5af9;
+    box-shadow: 0px 0px 10px rgba(106, 90, 249, 0.2);
+}
+
+.answer-box {
+    background: #ffffff;
+    padding: 20px;
+    margin-top: 20px;
+    border-radius: 18px;
+    border-left: 6px solid #6a5af9;
+    animation: scaleIn 0.4s ease;
+}
+
+@keyframes scaleIn {
+    from { transform: scale(0.9); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+.answer-text {
+    font-size: 1.1rem;
+    line-height: 1.6;
+    margin-top: 10px;
+}
+
+.ck-btn-primary {
+    padding: 10px 20px;
+    border-radius: 14px;
+    font-size: 1.1rem;
+}
+
+.ck-btn-secondary {
+    border-radius: 14px;
+}
+
+</style>
+
+
+<div class="row justify-content-center ask-container">
     <div class="col-md-8">
 
         <div class="ck-card glass pop">
 
-            <h2 class="text-center">
-                Ask CurioKidz 👦👧✨
+            <!-- Floating Robot -->
+            <img src="https://cdn-icons-png.flaticon.com/512/4712/4712100.png"
+                 class="robot-bubble">
+
+            <h2 class="text-center mb-3">
+                🤖 CurioKidz – Ask Anything!
             </h2>
+            <p class="text-center text-muted mb-4">
+                I'm here to explain anything in a fun & simple way 🌟
+            </p>
 
-            <form method="POST" class="mt-4">
-
-                <input type="text"
-                       name="question"
-                       class="form-control ck-input mb-4 glow"
-                       placeholder="Ask anything..."
-                       required>
-
-                <div class="text-center">
-                    <button class="btn ck-btn-primary glow">Ask 🔍</button>
+            <!-- ASK FORM -->
+            <form method="POST">
+                <div class="input-group mb-4">
+                    <input type="text" name="question" class="form-control big-input"
+                           placeholder="Type your question..." required>
+                    <button class="btn ck-btn-primary ms-2">Ask 🚀</button>
                 </div>
             </form>
 
+            <!-- ANSWER SECTION -->
             {% if answer %}
-            <div class="ck-answer-box fade-in mt-4">
-                <h4>✨ Answer:</h4>
-                <p>{{ answer | safe }}</p>
+            <div class="answer-box">
+                <h4>🧠 CurioKidz Answer</h4>
+                <p id="answerText" class="answer-text">{{ answer|safe }}</p>
+
+                <button onclick="speakAnswer()" class="btn ck-btn-secondary mt-3">
+                    🔊 Listen
+                </button>
             </div>
             {% endif %}
+
+            <div class="text-center mt-4">
+                <a href="/dashboard" class="btn ck-btn-secondary glow">⬅ Back to Dashboard</a>
+            </div>
 
         </div>
 
     </div>
 </div>
+
+<!-- TEXT TO SPEECH -->
+<script>
+function speakAnswer() {
+    const el = document.getElementById("answerText");
+    if (!el) return;
+
+    const txt = el.innerText || el.textContent || "";
+    if (!txt.trim()) return;
+
+    const msg = new SpeechSynthesisUtterance(txt);
+    msg.lang = "en-US";
+    msg.rate = 1.0;
+    msg.pitch = 1.1;
+
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(msg);
+}
+</script>
 
 {% endblock %}

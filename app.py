@@ -1,73 +1,119 @@
 from flask import Flask, render_template, request, redirect, url_for, session
+from flask_bcrypt import Bcrypt
 import sqlite3
-from werkzeug.security import generate_password_hash, check_password_hash
 import os
-import google.generativeai as genai
+import datetime
+
+# GOOGLE GENAI SDK
+from google.genai import Client
+from google.genai.types import Content
 
 app = Flask(__name__)
-app.secret_key = "curiokidz_secret_key_123"
+app.secret_key = "supersecretkey123"
+bcrypt = Bcrypt(app)
 
-# -----------------------------------------------------
-# GEMINI 2.5 FLASH CONFIG (v1beta API) — FULLY WORKING
-# -----------------------------------------------------
-API_KEY = os.environ.get("GEMINI_API_KEY")
+# ---------------------------
+# GOOGLE GEMINI CONFIG
+# ---------------------------
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
+if not GEMINI_API_KEY:
+    raise RuntimeError("GEMINI_API_KEY not set!")
 
-if not API_KEY:
-    raise RuntimeError("GEMINI_API_KEY not set.")
+client = Client(api_key=GEMINI_API_KEY)
 
-genai.configure(api_key=API_KEY)
 
-# Your key supports gemini-2.5-flash (v1beta)
-gemini_model = genai.GenerativeModel("gemini-2.5-flash")
-
-# -----------------------------------------------------
-# DATABASE CONNECTION
-# -----------------------------------------------------
+# ---------------------------
+# DB CONNECTION
+# ---------------------------
 def get_db_connection():
-    db_path = "C:/Users/om/OneDrive/Desktop/curiokidz/database/curiokidz.db"
-    conn = sqlite3.connect(db_path)
+    conn = sqlite3.connect("database/curiokidz.db")
     conn.row_factory = sqlite3.Row
     return conn
 
-# -----------------------------------------------------
-# HOME
-# -----------------------------------------------------
+
+# ---------------------------
+# SAFE BADGE GIVER
+# ---------------------------
+def give_badge(user_id, badge_name):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM badges WHERE user_id=? AND badge_name=?", (user_id, badge_name))
+    exists = cursor.fetchone()
+
+    if not exists:
+        cursor.execute("INSERT INTO badges (user_id, badge_name) VALUES (?, ?)", (user_id, badge_name))
+        conn.commit()
+
+    conn.close()
+
+
+# ---------------------------
+# AWARD BADGES (Runs After ask() Commit)
+# ---------------------------
+def award_badges(uid, xp, level, streak):
+    # XP badges
+    if xp >= 10: give_badge(uid, "First Question")
+    if xp >= 50: give_badge(uid, "Smart Kid")
+    if xp >= 100: give_badge(uid, "Genius Kid")
+
+    # Level badges
+    if level >= 2: give_badge(uid, "Level 2 Achiever")
+
+    # Streak badges
+    if streak >= 3: give_badge(uid, "Streak Starter")
+    if streak >= 7: give_badge(uid, "Fire Streak!")
+    if streak >= 30: give_badge(uid, "30-Day Legend")
+
+    # Question count badge
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT COUNT(*) FROM history WHERE user_id=?", (uid,))
+    total = cursor.fetchone()[0]
+    conn.close()
+
+    if total >= 10:
+        give_badge(uid, "Curious Mind")
+
+
+# ---------------------------
+# ROUTES
+# ---------------------------
+
 @app.route("/")
 def home():
-    if "user_id" in session:
-        return redirect(url_for("dashboard"))
     return render_template("home.html")
 
-# -----------------------------------------------------
+
 # SIGNUP
-# -----------------------------------------------------
 @app.route("/signup", methods=["GET", "POST"])
 def signup():
     if request.method == "POST":
         username = request.form["username"]
         email = request.form["email"]
-        password = generate_password_hash(request.form["password"])
+        password = bcrypt.generate_password_hash(request.form["password"]).decode("utf-8")
 
         conn = get_db_connection()
         cursor = conn.cursor()
 
-        try:
-            cursor.execute(
-                "INSERT INTO users (username, email, password) VALUES (?, ?, ?)",
-                (username, email, password),
-            )
-            conn.commit()
-            conn.close()
-            return redirect(url_for("login"))
-        except:
-            conn.close()
-            return "❌ Username or email already exists!"
+        cursor.execute("SELECT * FROM users WHERE username=?", (username,))
+        if cursor.fetchone():
+            return "Username already exists!"
+
+        cursor.execute("""
+            INSERT INTO users (username, email, password, xp, level, streak_days, last_active)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, (username, email, password, 0, 1, 0, None))
+
+        conn.commit()
+        conn.close()
+
+        return redirect(url_for("login"))
 
     return render_template("signup.html")
 
-# -----------------------------------------------------
+
 # LOGIN
-# -----------------------------------------------------
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
@@ -76,23 +122,28 @@ def login():
 
         conn = get_db_connection()
         cursor = conn.cursor()
-
         cursor.execute("SELECT * FROM users WHERE username=?", (username,))
         user = cursor.fetchone()
         conn.close()
 
-        if user and check_password_hash(user["password"], password):
+        if user and bcrypt.check_password_hash(user["password"], password):
             session["user_id"] = user["id"]
             session["username"] = user["username"]
             return redirect(url_for("dashboard"))
         else:
-            return "❌ Invalid username or password!"
+            return "Incorrect username or password!"
 
     return render_template("login.html")
 
-# -----------------------------------------------------
-# DASHBOARD (XP + LEVEL + BADGES)
-# -----------------------------------------------------
+
+# LOGOUT
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("home"))
+
+
+# DASHBOARD
 @app.route("/dashboard")
 def dashboard():
     if "user_id" not in session:
@@ -100,8 +151,7 @@ def dashboard():
 
     conn = get_db_connection()
     cursor = conn.cursor()
-
-    cursor.execute("SELECT xp, level FROM users WHERE id=?", (session["user_id"],))
+    cursor.execute("SELECT xp, level, streak_days FROM users WHERE id=?", (session["user_id"],))
     user = cursor.fetchone()
 
     cursor.execute("SELECT badge_name FROM badges WHERE user_id=?", (session["user_id"],))
@@ -114,129 +164,114 @@ def dashboard():
         username=session["username"],
         xp=user["xp"],
         level=user["level"],
-        badges=badges,
+        streak=user["streak_days"],
+        badges=badges
     )
 
-# -----------------------------------------------------
-# ASK PAGE (GEMINI ANSWER + XP + LEVEL + BADGES)
-# -----------------------------------------------------
+
+# ----------------------------------------
+# ASK PAGE (AI + XP + LEVEL + STREAK + HISTORY)
+# ----------------------------------------
 @app.route("/ask", methods=["GET", "POST"])
 def ask():
     if "user_id" not in session:
         return redirect(url_for("login"))
 
-    answer = ""
+    answer = None
 
     if request.method == "POST":
         question = request.form["question"]
 
-        # --------- PROMPT FOR KID-FRIENDLY ANSWERS ----------
+        # AI PROMPT
         prompt = f"""
-You are CurioKidz, a friendly teacher for kids (age 8–14).
-Explain the answer in simple English.
-Structure:
-1. 2–4 line explanation
-2. 1 simple example
-Keep it friendly.
-
+You are CurioKidz, a friendly AI tutor for kids aged 8–14.
+Explain in very simple 3–5 lines.
+Add 1 example.
 Question: {question}
 """
 
-        # --------- GEMINI CALL (CORRECT v1beta STRUCTURE) ----------
+        # AI RESPONSE
         try:
-            response = gemini_model.generate_content(
-                contents=[
-                    {
-                        "role": "user",
-                        "parts": [{"text": prompt}]
-                    }
-                ]
+            response = client.models.generate_content(
+                model="models/gemini-2.5-flash",
+                contents=[Content(role="user", parts=[{"text": prompt}])]
             )
             raw_answer = response.text.strip()
-
         except Exception as e:
-            raw_answer = f"Sorry, error: {e}"
+            raw_answer = f"Error: {e}"
 
         answer = raw_answer.replace("\n", "<br>")
 
-        # --------- XP & LEVEL SYSTEM ----------
+        # UPDATE USER (XP, LEVEL, STREAK)
         conn = get_db_connection()
         cursor = conn.cursor()
 
-        # +10 XP per question
         cursor.execute(
-            "UPDATE users SET xp = xp + 10 WHERE id=?",
-            (session["user_id"],),
+            "SELECT xp, level, streak_days, last_active FROM users WHERE id=?",
+            (session["user_id"],)
         )
+        user = cursor.fetchone()
+
+        # XP + LEVEL
+        new_xp = user["xp"] + 5
+        new_level = (new_xp // 20) + 1
+
+        # STREAK
+        today = datetime.date.today()
+        streak = user["streak_days"]
+        last = user["last_active"]
+
+        if last is None:
+            streak = 1
+        else:
+            diff = (today - datetime.date.fromisoformat(last)).days
+            if diff == 1:
+                streak += 1
+            elif diff > 1:
+                streak = 1
+
+        cursor.execute(
+            "UPDATE users SET xp=?, level=?, streak_days=?, last_active=? WHERE id=?",
+            (new_xp, new_level, streak, today.isoformat(), session["user_id"])
+        )
+
+        # HISTORY SAVE
+        cursor.execute(
+            "INSERT INTO history (user_id, question, answer, asked_at) VALUES (?, ?, ?, ?)",
+            (session["user_id"], question, raw_answer, datetime.datetime.now().isoformat())
+        )
+
         conn.commit()
-
-        # Fetch updated XP
-        cursor.execute(
-            "SELECT xp FROM users WHERE id=?",
-            (session["user_id"],),
-        )
-        xp = cursor.fetchone()["xp"]
-
-        # LEVELS
-        level = 1
-        if xp >= 500: level = 5
-        elif xp >= 250: level = 4
-        elif xp >= 150: level = 3
-        elif xp >= 50: level = 2
-
-        cursor.execute(
-            "UPDATE users SET level=? WHERE id=?",
-            (level, session["user_id"]),
-        )
-        conn.commit()
-
-        # --------- BADGES ----------
-        def has_badge(name):
-            cursor.execute(
-                "SELECT COUNT(*) FROM badges WHERE user_id=? AND badge_name=?",
-                (session["user_id"], name)
-            )
-            return cursor.fetchone()[0] > 0
-
-        def give_badge(name):
-            if not has_badge(name):
-                cursor.execute(
-                    "INSERT INTO badges (user_id, badge_name) VALUES (?, ?)",
-                    (session["user_id"], name)
-                )
-                conn.commit()
-
-        # First questions
-        if xp <= 30:
-            give_badge("Curious Beginner")
-
-        # Level badges
-        if level >= 3:
-            give_badge("Super Learner")
-        if level >= 5:
-            give_badge("Brain Master")
-
-        # Keyword badges
-        q = question.lower()
-        if any(w in q for w in ["plant", "animal", "biology", "photosynthesis"]):
-            give_badge("Science Explorer")
-        if any(w in q for w in ["add", "sum", "number", "math", "divide"]):
-            give_badge("Math Magician")
-
         conn.close()
+
+        # BADGES (AFTER DB CLOSE)
+        award_badges(session["user_id"], new_xp, new_level, streak)
 
     return render_template("ask.html", answer=answer)
 
-# -----------------------------------------------------
-# LOGOUT
-# -----------------------------------------------------
-@app.route("/logout")
-def logout():
-    session.clear()
-    return redirect(url_for("home"))
 
-# -----------------------------------------------------
-# MAIN
-# -----------------------------------------------------
+# HISTORY PAGE
+@app.route("/history")
+def history():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT question, answer, asked_at
+        FROM history
+        WHERE user_id=?
+        ORDER BY asked_at DESC
+    """, (session["user_id"],))
+
+    rows = cursor.fetchall()
+    conn.close()
+
+    return render_template("history.html", history=rows)
+
+
+# RUN SERVER
 if __name__ == "__main__":
     app.run(debug=True)

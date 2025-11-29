@@ -3,44 +3,46 @@
 
 {% block content %}
 
-<div class="text-center ck-hero fade-in">
-    <h1 class="ck-title">Welcome to <span class="highlight">CurioKidz</span> 👧👦</h1>
-    <p class="ck-subtitle">
+<div class="home-hero fade-in">
+
+    <h1 class="hero-title">
+        Welcome to <span class="brand">CurioKidz</span> 👦👧✨
+    </h1>
+
+    <p class="hero-sub">
         Learn anything instantly with your fun AI tutor.  
-        Earn XP, level up, and collect badges!
+        Earn XP, level up, and collect awesome badges! 🎖️🚀
     </p>
 
-    <div class="mt-4">
-        <a href="/ask" class="btn ck-btn-primary glow">Start Learning 🚀</a>
-        <a href="/signup" class="btn ck-btn-secondary glow">Create Account</a>
+    <div class="hero-actions">
+        <a href="/ask" class="hero-btn primary">Start Learning 🚀</a>
+        <a href="/signup" class="hero-btn secondary">Create Account ✨</a>
     </div>
+
 </div>
 
-<!-- Features Section -->
-<div class="row mt-5 fade-in">
-    <div class="col-md-4">
-        <div class="ck-card glass pop">
-            <div class="emoji">🤖</div>
-            <h3>Ask Anything</h3>
-            <p>Simple kid-friendly answers powered by AI.</p>
-        </div>
+
+<!-- Feature Cards -->
+<div class="features fade-in">
+
+    <div class="feature-card pop">
+        <div class="feature-icon">🤖</div>
+        <h3>Ask Anything</h3>
+        <p>Simple kid-friendly explanations powered by AI.</p>
     </div>
 
-    <div class="col-md-4">
-        <div class="ck-card glass pop">
-            <div class="emoji">⭐</div>
-            <h3>Earn XP</h3>
-            <p>Grow your knowledge with every question.</p>
-        </div>
+    <div class="feature-card pop">
+        <div class="feature-icon">⭐</div>
+        <h3>Earn XP</h3>
+        <p>Learn daily and level up with every question.</p>
     </div>
 
-    <div class="col-md-4">
-        <div class="ck-card glass pop">
-            <div class="emoji">🏅</div>
-            <h3>Unlock Badges</h3>
-            <p>Collect reward badges as you level up.</p>
-        </div>
+    <div class="feature-card pop">
+        <div class="feature-icon">🎖️</div>
+        <h3>Collect Badges</h3>
+        <p>Unlock fun achievement badges as you progress!</p>
     </div>
+
 </div>
 
 {% endblock %}

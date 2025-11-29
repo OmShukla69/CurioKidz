@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}History | CurioKidz{% endblock %}
+
+{% block content %}
+
+<div class="row justify-content-center fade-in">
+    <div class="col-md-8">
+
+        <div class="ck-card glass pop">
+            <h2>📜 Your Question History</h2>
+            <p class="text-muted">Recent questions you've asked CurioKidz.</p>
+            <hr>
+
+            {% if history %}
+                <ul class="list-group">
+                    {% for h in history %}
+                        <li class="list-group-item ck-history-item">
+                            <b>🕒 {{ h["asked_at"] }}</b><br><br>
+
+                            <p><strong>Q:</strong> {{ h["question"] }}</p>
+                            <p><strong>A:</strong> {{ h["answer"] }}</p>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>No questions yet. Start asking on the Ask page!</p>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}
